@@ -1,10 +1,10 @@
+![WHAT IF? An old man bent beside a huge sack of unfinished tasks, facing his younger self under a full moon. Your procrastination is tomorrow's weight.](docs/banner.jpg)
+
 # WHAT IF?
 
 **Your procrastination is tomorrow's weight.** A pixel-art browser game that turns your real to-do list into a dream world you have to face.
 
 ### ▶ [Play it now](https://what-if-five-zeta.vercel.app) (computer or phone, nothing to install)
-
-![The player meets a task in the dream and sees three choices: start now, leave it for tomorrow, or let it go](docs/what-if.jpg)
 
 ## The problem
 
@@ -13,6 +13,8 @@ I keep putting things off, not because they are hard, but because every task sta
 WHAT IF? lets you feel that, then practise the way out: see where each choice leads, and start small.
 
 ## How it plays
+
+![The player meets a task in the dream and sees three choices: start now, leave it for tomorrow, or let it go](docs/what-if.jpg)
 
 1. **Type what is on your mind.** AI sorts the mess into a to-do list, with one small first step for each task.
 2. **Fall asleep.** AI builds a dream world from your list. Every task becomes a creature and a landmark.
