@@ -1,0 +1,35 @@
+import Phaser from 'phaser';
+import '@fontsource/vt323/latin-400.css';
+import '@fontsource/pixelify-sans/latin-600.css';
+import Boot from './scenes/Boot.js';
+import Title from './scenes/Title.js';
+import Choose from './scenes/Choose.js';
+import Intro from './scenes/Intro.js';
+import Bedroom from './scenes/Bedroom.js';
+import Dream from './scenes/Dream.js';
+import Ending from './scenes/Ending.js';
+import Ui from './scenes/Ui.js';
+
+// Phaser draws text to a canvas, so the fonts must be ready first.
+await Promise.allSettled([
+  document.fonts.load('24px "VT323"'),
+  document.fonts.load('600 24px "Pixelify Sans"'),
+]);
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: 1280,
+  height: 720,
+  backgroundColor: '#0b0a18',
+  pixelArt: true,
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: [Boot, Title, Choose, Intro, Bedroom, Dream, Ending, Ui],
+});
+if (import.meta.env.DEV) window.__game = game;
+
+// Refit whenever the page changes size, including going full screen.
+new ResizeObserver(() => {
+  game.scale.getParentBounds();
+  game.scale.refresh();
+}).observe(document.getElementById('game'));

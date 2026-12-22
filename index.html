@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WHAT IF?</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html,body{margin:0;height:100%;background:#0b0a18;overflow:hidden}
+    #game{height:100%}
+    canvas{image-rendering:auto!important;display:block}
+    .own{position:fixed;inset:0;display:grid;place-items:center;background:#0b0a18b8;font:24px "VT323",monospace;color:#f4ecff;overflow:auto}
+    .own form{box-sizing:border-box;width:min(600px,94vw);padding:24px 28px;background:#120c26;border:4px solid #b8a0e0;outline:4px solid #4a3878}
+    .own h2{margin:0;font:600 30px "Pixelify Sans",sans-serif;color:#ffd890}
+    .own p{margin:6px 0 14px}.own .small{color:#b8a8d8;font-size:20px;margin:10px 0 16px}
+    .own input,.own textarea{box-sizing:border-box;width:100%;margin:0 0 8px;padding:8px 12px;font:inherit;color:#fff;background:#241a48;border:2px solid #4a3878}
+    .own textarea{resize:vertical;margin:0}
+    .own ol{margin:0;padding:0 0 0 30px}.own li{margin-bottom:8px}.own li input{margin:0}
+    .own li span{display:block;font-size:21px;color:#a8f4d0}
+    .own [hidden]{display:none}
+    .own .note{color:#ffc4d4;min-height:26px;margin:8px 0}
+    .own button:disabled{opacity:.5}
+    .own input::placeholder,.own textarea::placeholder{color:#9486bc}
+    .own label.photo{display:block;margin:10px 0;padding:8px 12px;border:2px dashed #6a58a0;cursor:pointer;color:#a8f4d0}
+    .own label.photo:focus-within{outline:3px solid #ffd890;outline-offset:2px}
+    .own label.photo input{position:absolute;opacity:0;width:1px;height:1px;padding:0;margin:0}
+    .own div{display:flex;justify-content:space-between}
+    .own button{padding:8px 20px;font:inherit;cursor:pointer;color:#1c1230;background:#ffd890;border:0}
+    .own .back{color:#f4ecff;background:#3a2c60}
+    .own :focus-visible{outline:3px solid #ffd890;outline-offset:2px}
+  </style>
+</head>
+<body>
+  <div id="game" role="application" aria-label="WHAT IF? game. Move with the arrow keys or WASD, interact with Enter or E."></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
