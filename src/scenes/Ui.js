@@ -1,3 +1,4 @@
+import { page, onFit, view } from '../systems/fit.js';
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx.js';
 import { audio } from '../audio/context.js';
@@ -16,7 +17,7 @@ const FONT = 'VT323'; const W = 1280; const H = 720;
 export default class Ui extends Phaser.Scene {
   constructor() { super('Ui'); }
   create() {
-    this.buildVignette();
+    page(this); this.buildVignette();
     this.stage = 0; this.futureStage = 4; // how old the faces look
     this.busy = false; this.quietUntil = 0; this.active = null; this.hud = null; this.holding = false; this.walking = null;
     this.promptText = this.add.text(W / 2, H - 70, '', { fontFamily: FONT, fontSize: 32, color: '#fff4d0', backgroundColor: '#1c1436e6', padding: { x: 18, y: 8 } }).setOrigin(0.5).setVisible(false);
@@ -50,7 +51,7 @@ export default class Ui extends Phaser.Scene {
       g.addColorStop(0, 'rgba(10,6,24,0)'); g.addColorStop(1, 'rgba(10,6,24,1)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 180);
       this.textures.addCanvas('vignette', c);
     }
-    this.vignette = this.add.image(0, 0, 'vignette').setOrigin(0).setScale(4).setAlpha(0);
+    this.vignette = this.add.image(0, 0, 'vignette').setOrigin(0).setAlpha(0); onFit(this, () => this.vignette.setX(view.left).setDisplaySize(view.right - view.left, view.bottom));
   }
   edges(alpha) { this.vignette.alpha += (alpha - this.vignette.alpha) * 0.05; }
   // Esc menu. Returns true when the player wants to leave.
@@ -82,11 +83,11 @@ export default class Ui extends Phaser.Scene {
   }
   hint(text) { this.hintText.setText(words(text) || '').setVisible(Boolean(text)); }
   clear() { this.stage = 0; this.vignette.setAlpha(0); this.prompt(); this.objective(); this.hint(); this.todo(); this.guide(); }
-  // Arrow to the next place to go. x and y are screen positions; it sticks to the edge when off screen.
+  // Arrow to the next place to go. x and y are places on the page; it sticks to the edge when off screen.
   guide(x, y) {
     this.arrow.clear(); if (x === undefined || this.busy) return;
-    const off = x < 60 || x > W - 60 || y < 170 || y > H - 60; const bounce = Math.sin(this.time.now / 180) * 8;
-    const ax = off ? Phaser.Math.Clamp(x, 60, W - 60) : x; const ay = off ? Phaser.Math.Clamp(y, 160, H - 70) : y - 40;
+    const off = x < view.left + 60 || x > view.right - 60 || y < 170 || y > H - 60; const bounce = Math.sin(this.time.now / 180) * 8;
+    const ax = off ? Phaser.Math.Clamp(x, view.left + 60, view.right - 60) : x; const ay = off ? Phaser.Math.Clamp(y, 160, H - 70) : y - 40;
     const turn = off ? Math.atan2(y - ay, x - ax) : Math.PI / 2;
     const at = (d, side) => ({ x: ax + Math.cos(turn) * (d + bounce) - Math.sin(turn) * side, y: ay + Math.sin(turn) * (d + bounce) + Math.cos(turn) * side });
     const shape = (tip, back, wide) => [at(tip, 0), at(-back, wide), at(-back * 0.35, 0), at(-back, -wide)];

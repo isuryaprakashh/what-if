@@ -1,3 +1,4 @@
+import { onFit, toPage, view } from '../systems/fit.js';
 import Phaser from 'phaser';
 import Player from '../systems/player.js';
 import { kindOf } from '../systems/parse.js';
@@ -30,6 +31,7 @@ export default class Dream extends Phaser.Scene {
     cam.setZoom(4).setBounds(0, 0, w, h).fadeIn(1800, 240, 226, 255);
     this.color = cam.postFX?.addColorMatrix();
     this.world.build(this);
+    if (this.sky) onFit(this, () => { this.skySize = Math.max(0.9, view.w * 0.00066); this.sky.setX(view.w / 2).setScale(this.skySize * 4 / cam.zoom); });
     this.add.particles(0, 0, 'dot', { x: { min: 40, max: w - 40 }, y: { min: 60, max: h - 40 }, tint: this.world.look?.air || [0xfff0a0, 0xa0f4f0, 0xffc0d8], scale: 0.6, alpha: { start: 0.9, end: 0 }, speed: { min: 3, max: 10 }, gravityY: this.world.look?.fall || 0, lifespan: 4500, frequency: 90, blendMode: 'ADD' }).setDepth(901);
     this.gate = this.add.image(exit[0], exit[1], 'gate-shut').setOrigin(0.5, 1).setDepth(exit[1] - 4);
     this.gateGlow = this.add.image(exit[0], exit[1] - 24, 'glow').setTint(0xffd070).setScale(1.1).setAlpha(0).setBlendMode('ADD').setDepth(903);
@@ -53,7 +55,8 @@ export default class Dream extends Phaser.Scene {
   }
   // Opens on the whole world made from the player's list, then glides down to them.
   reveal(cam) {
-    const zoom = (z) => { cam.setZoom(z); this.sky.setScale(0.9 * 4 / z); }; zoom(1.85);
+    const { w, h } = this.world; // the island stays in the middle, also when the screen shows more than all of it
+    const zoom = (z) => { const extra = Math.max(0, (cam.width / z - w) / 2); cam.setZoom(z).setBounds(-extra, 0, w + extra * 2, h); this.sky.setScale(this.skySize * 4 / z); }; zoom(1.85);
     this.tweens.addCounter({ from: 1.85, to: 4, delay: 1700, duration: 2000, ease: 'Sine.inOut', onUpdate: (t) => zoom(t.getValue()), onComplete: () => zoom(4) });
   }
   async arrive(open, back) {
@@ -167,9 +170,9 @@ export default class Dream extends Phaser.Scene {
 
     // Arrow: the nearest thing not faced yet, then the gate.
     if (free && !near) {
-      const view = this.cameras.main.worldView; const showGate = !next;
+      const seen = this.cameras.main.worldView; const showGate = !next;
       const px = showGate ? ex : next.box.x; const py = showGate ? ey - 50 : next.box.y - 34;
-      this.ui.guide((px - view.x) * 4, (py - view.y) * 4);
+      this.ui.guide(...toPage((px - seen.x) * 4, (py - seen.y) * 4));
     } else this.ui.guide();
 
     if (free && atGate && this.gateOpen) return this.leave();

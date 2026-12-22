@@ -3,6 +3,7 @@ import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import '@fontsource/vt323/latin-400.css';
 import '@fontsource/pixelify-sans/latin-600.css';
+import { look, view } from './systems/fit.js';
 import Boot from './scenes/Boot.js';
 import Title from './scenes/Title.js';
 import Choose from './scenes/Choose.js';
@@ -18,10 +19,11 @@ await Promise.allSettled([
   document.fonts.load('600 24px "Pixelify Sans"'),
 ]);
 
+const stage = document.getElementById('game'); look(stage);
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: 1280,
+  width: view.w,
   height: 720,
   backgroundColor: '#0b0a18',
   antialias: true, roundPixels: false, // smooth edges, and movement that glides instead of snapping
@@ -31,8 +33,12 @@ const game = new Phaser.Game({
 });
 if (import.meta.env.DEV) window.__game = game; else { inject(); injectSpeedInsights(); } // visits and page speed, on the live site only
 
-// Refit whenever the page changes size, including going full screen.
-new ResizeObserver(() => {
-  game.scale.getParentBounds();
-  game.scale.refresh();
-}).observe(document.getElementById('game'));
+// Refit whenever the page changes size or shape: turning the phone, going full screen, browser bars sliding away.
+const refit = () => {
+  if (look(stage)) game.scale.setGameSize(view.w, 720);
+  game.scale.getParentBounds(); game.scale.refresh();
+};
+new ResizeObserver(refit).observe(stage);
+// Phones report their new size a little late after turning.
+const turned = () => { window.scrollTo(0, 0); for (const ms of [60, 300, 900]) setTimeout(refit, ms); };
+window.addEventListener('orientationchange', turned); window.addEventListener('pageshow', turned); window.visualViewport?.addEventListener('resize', refit);

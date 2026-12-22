@@ -1,3 +1,4 @@
+import { page, sky, view } from '../systems/fit.js';
 import Phaser from 'phaser';
 import { INTRO } from '../content/story.js';
 import { pick } from '../systems/touch.js';
@@ -13,10 +14,10 @@ export default class Intro extends Phaser.Scene {
   init(run) { this.run = run; }
   create() {
     this.cameras.main.fadeIn(700, 11, 10, 24); this.at = -1; this.over = false;
-    this.add.image(-60, -90, 'sky').setOrigin(0).setDisplaySize(1600, 900).setTint(0x9088c0);
+    page(this); sky(this, 0x9088c0);
     const hill = this.add.graphics().fillStyle(0x241848);
-    for (let x = 0; x < 1280; x += 4) hill.fillRect(x, GROUND - 6 + Math.round(Math.sin(x * 0.012) * 1.5) * 4, 4, 240);
-    this.add.graphics().fillStyle(0x0b0a18).fillRect(0, 0, 1280, 70).fillRect(0, 580, 1280, 140);
+    for (let x = -480; x < 1760; x += 4) hill.fillRect(x, GROUND - 6 + Math.round(Math.sin(x * 0.012) * 1.5) * 4, 4, 240);
+    this.add.graphics().fillStyle(0x0b0a18).fillRect(-480, -10, 2240, 80).fillRect(-480, 580, 2240, 260);
     this.caption = this.add.text(640, 632, '', { fontFamily: 'VT323', fontSize: 44, color: '#fff2d8' }).setOrigin(0.5);
     this.add.text(1250, 694, pick('Enter  Next      Esc  Skip', 'Tap to go on'), { fontFamily: 'VT323', fontSize: 28, color: '#b8a8d8' }).setOrigin(1, 0.5);
 
@@ -60,7 +61,7 @@ export default class Intro extends Phaser.Scene {
     sfx.weight(); this.tweens.killTweensOf(this.me); this.me.setY(GROUND);
     const him = this.add.sprite(0, 0, 'hero-4').setScale(7).setOrigin(0.5, 0.94).setTint(0xb8dcff).setFlipX(true).play('hero-4-side');
     this.him = him; this.load_ = ICONS.map((icon, i) => this.add.image(62 + (i % 2) * 8, -64 - i * 44, `icon-${icon}`).setScale(4));
-    this.old = this.add.container(1360, GROUND, [...this.load_, him]);
+    this.old = this.add.container(view.right + 80, GROUND, [...this.load_, him]);
     this.children.moveBelow(this.old, this.caption);
     this.tweens.add({ targets: this.old, x: 780, duration: 3600, onComplete: () => him.stop().setFrame('side0') });
   }

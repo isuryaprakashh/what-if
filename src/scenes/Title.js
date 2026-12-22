@@ -1,3 +1,4 @@
+import { page, sky, view } from '../systems/fit.js';
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx.js';
 import { music } from '../audio/music.js';
@@ -10,10 +11,10 @@ export default class Title extends Phaser.Scene {
   constructor() { super('Title'); }
   create() {
     music.play('title'); this.cameras.main.fadeIn(900, 11, 10, 24);
-    this.add.image(-60, -90, 'sky').setOrigin(0).setDisplaySize(1600, 900);
+    page(this); sky(this);
     const hill = this.add.graphics();
     [[0x3a2660, 572, 26, 0.006], [0x241848, 622, 18, 0.009]].forEach(([c, y, a, f]) => {
-      hill.fillStyle(c); for (let x = 0; x < 1280; x++) hill.fillRect(x, y + Math.sin(x * f) * a, 1, 200);
+      hill.fillStyle(c); for (let x = -480; x < 1760; x++) hill.fillRect(x, y + Math.sin(x * f) * a, 1, 260);
     });
     // The same person at five ages, crossing the same hill. The bag of backlog grows with every age.
     this.walkers = [0, 1, 2, 3, 4].map((s) => {
@@ -24,7 +25,7 @@ export default class Title extends Phaser.Scene {
       return w;
     });
     // Drifting lights over the hill.
-    this.add.particles(0, 0, 'dot', { x: { min: 0, max: 1280 }, y: { min: 420, max: 700 }, tint: [0xfff0a0, 0xffc0d8, 0xa0f4f0], scale: { min: 1.5, max: 3 }, alpha: { start: 0.8, end: 0 }, speedY: { min: -26, max: -8 }, speedX: { min: -10, max: 10 }, lifespan: 5000, frequency: 160, blendMode: 'ADD' });
+    this.add.particles(0, 0, 'dot', { x: { min: -400, max: 1680 }, y: { min: 420, max: 700 }, tint: [0xfff0a0, 0xffc0d8, 0xa0f4f0], scale: { min: 1.5, max: 3 }, alpha: { start: 0.8, end: 0 }, speedY: { min: -26, max: -8 }, speedX: { min: -10, max: 10 }, lifespan: 5000, frequency: 160, blendMode: 'ADD' });
     const title = this.add.text(640, 190, 'WHAT IF?', { fontFamily: 'Pixelify Sans', fontStyle: '600', fontSize: 148, color: '#fff2d8', stroke: '#1c1230', strokeThickness: 16 }).setOrigin(0.5);
     this.tweens.add({ targets: title, y: 200, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.add.text(640, 304, 'Your procrastination is tomorrow\'s weight.', { fontFamily: 'VT323', fontSize: 38, color: '#e0d0f8' }).setOrigin(0.5);
@@ -55,7 +56,7 @@ export default class Title extends Phaser.Scene {
   }
   update(time, dt) {
     for (const w of this.walkers) {
-      w.x += dt * 0.045; if (w.x > 1400) w.x = -80;
+      w.x += dt * 0.045; if (w.x > view.right + 120) w.x = view.left - 80;
       w.y = 628 + Math.sin(w.x * 0.009) * 18;
       const step = Math.sin(time / 130 + w.beat); // the load swings with each step
       w.bag.setPosition(w.x - w.back, w.y - 14 + step * 2).setAngle(-6 + step * (1 + w.beat * 0.6));

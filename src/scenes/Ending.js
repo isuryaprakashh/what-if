@@ -1,3 +1,4 @@
+import { page, sky } from '../systems/fit.js';
 import Phaser from 'phaser';
 import * as rules from '../systems/rules.js';
 import { ENDINGS, ENDING_HINTS } from '../content/story.js';
@@ -14,15 +15,15 @@ export default class Ending extends Phaser.Scene {
     this.scene.get('Ui').clear(); music.play('ending'); this.cameras.main.fadeIn(1500, 255, 242, 216);
     const { tasks } = this.run; const id = rules.endingFor(tasks); const end = ENDINGS[id]; const isNew = reach(id); const seen = found(); const weight = rules.weightOf(tasks);
     const text = (x, y, t, size, color, more) => this.add.text(x, y, t, { fontFamily: 'VT323', fontSize: size, color, ...more });
-    this.add.image(640, 360, 'sky').setDisplaySize(1600, 900).setTint(0xffc8a8);
+    page(this); sky(this, 0xffc8a8, -160);
     const g = this.add.graphics(); // sunrise
     for (let i = 0; i < 12; i++) g.fillStyle(0xffb070, 0.05).fillCircle(280, 620, 90 + i * 42);
     g.fillStyle(0xfff0c8).fillCircle(280, 620, 74);
-    for (let x = 0; x < 1280; x += 4) g.fillStyle(0x4a2c60).fillRect(x, Math.round((600 + Math.sin(x * 0.006) * 18) / 4) * 4, 4, 200);
+    for (let x = -480; x < 1760; x += 4) g.fillStyle(0x4a2c60).fillRect(x, Math.round((600 + Math.sin(x * 0.006) * 18) / 4) * 4, 4, 260);
     const hero = (x, stage, flip, tint) => { const s = this.add.sprite(x, 622, `hero-${stage}`, 'side0').setScale(5).setOrigin(0.5, 0.94).setFlipX(flip); if (tint) s.setTint(tint); return s; };
     hero(200, rules.stageFor(weight), false); hero(350, rules.tomorrowStage(weight), true, 0xb8dcff);
 
-    this.add.particles(0, 0, 'dot', { x: { min: 0, max: 1280 }, y: -10, tint: [0xffd0dc, 0xfff0b0, 0xffffff], scale: { min: 1.5, max: 3 }, alpha: { start: 0.9, end: 0.2 }, speedY: { min: 30, max: 70 }, speedX: { min: -30, max: 10 }, lifespan: 12000, frequency: 260 });
+    this.add.particles(0, 0, 'dot', { x: { min: -400, max: 1680 }, y: -10, tint: [0xffd0dc, 0xfff0b0, 0xffffff], scale: { min: 1.5, max: 3 }, alpha: { start: 0.9, end: 0.2 }, speedY: { min: 30, max: 70 }, speedX: { min: -30, max: 10 }, lifespan: 12000, frequency: 260 });
     text(70, 50, end.title, 84, '#fff2d8', { fontFamily: 'Pixelify Sans', fontStyle: '600', stroke: '#1c1230', strokeThickness: 12 });
     text(74, 160, end.text, 32, '#fff2d8', { wordWrap: { width: 450 }, stroke: '#1c1230', strokeThickness: 5 });
     const quote = text(74, 290, '', 32, '#1c1230', { backgroundColor: '#c8e0ff', padding: { x: 16, y: 12 }, wordWrap: { width: 430 } }).setVisible(false);

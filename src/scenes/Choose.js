@@ -1,3 +1,4 @@
+import { page, sky } from '../systems/fit.js';
 import Phaser from 'phaser';
 import { buildHero } from '../art/character.js';
 import { HIM, HER, safeLook } from '../art/looks.js';
@@ -15,7 +16,7 @@ export default class Choose extends Phaser.Scene {
   create() {
     this.cameras.main.fadeIn(600, 11, 10, 24); this.locked = false; this.at = 0;
     this.own = savedLook();
-    this.add.image(-60, -90, 'sky').setOrigin(0).setDisplaySize(1600, 900).setTint(0xa8a0c8);
+    page(this); sky(this, 0xa8a0c8);
     this.heading = this.text(640, 78, 'Who is dreaming?', 60, '#fff2d8', 'Pixelify Sans');
     this.foot = this.text(640, 672, '', 32, '#ffd890');
     buildHero(this, 'him', HIM); buildHero(this, 'her', HER); buildHero(this, 'own', this.own || HIM);
@@ -70,7 +71,7 @@ export default class Choose extends Phaser.Scene {
   // The new character at all five ages: now, and later.
   meet() {
     this.family?.destroy(); const box = this.add.container(0, 0).setDepth(10); this.family = box;
-    box.add(this.add.rectangle(640, 360, 1280, 720, 0x120c26));
+    box.add(this.add.rectangle(640, 400, 2400, 1000, 0x120c26));
     box.add(this.text(640, 110, 'This is you', 60, '#fff2d8', 'Pixelify Sans')); box.add(this.text(640, 172, 'and this is who carries whatever you leave for tomorrow', 34, '#c8b8e8'));
     [0, 1, 2, 3, 4].forEach((s) => box.add(this.add.sprite(290 + s * 175, 480, `own-${s}`).setScale(s ? 6 : 8).setOrigin(0.5, 0.94).play(`own-${s}-${s ? 'side' : 'down'}`)));
     [[pick('Enter  Begin', 'Begin'), 'KeyE'], [pick('R  Change', 'Change'), 'KeyR'], [pick('Esc  Back', 'Back'), 'Escape']].forEach(([label, code], i) => {

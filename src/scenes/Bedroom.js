@@ -1,3 +1,4 @@
+import { onFit, toPage, view } from '../systems/fit.js';
 import Phaser from 'phaser';
 import Player from '../systems/player.js';
 import { startRun } from './Dream.js';
@@ -18,15 +19,16 @@ export default class Bedroom extends Phaser.Scene {
   }
   create() {
     this.ui = this.scene.get('Ui'); this.goal = null; this.postponed = false; this.leaving = false; this.ui.clear(); music.play('bedroom');
-    const cam = this.cameras.main; cam.setZoom(4).centerOn(160, 90).fadeIn(1200, 11, 10, 24);
+    const cam = this.cameras.main; cam.setZoom(4).fadeIn(1200, 11, 10, 24);
 
+    onFit(this, () => cam.centerOn(160, 90));
     this.add.image(0, 0, 'room').setOrigin(0).setDepth(-10);
     const prop = (key, x, y) => this.add.image(x, y, key).setOrigin(0.5, 1).setDepth(y);
     prop('bed', 57, 136); prop('nightstand', 94, 76); prop('shelf', 191, 72); prop('desk', 242, 86); prop('plant', 281, 78);
     this.chair = prop('chair', 226, 97);
 
     // Night: a blue wash, then moonlight, lamp and screen on top.
-    this.add.rectangle(160, 90, 320, 180, 0x5a58a8).setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(1000).setAlpha(0.6);
+    this.add.rectangle(160, 90, 720, 260, 0x5a58a8).setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(1000).setAlpha(0.6);
     const moon = this.add.graphics().setDepth(1001).setBlendMode(Phaser.BlendModes.ADD);
     moon.fillStyle(0x7090ff, 0.13).fillPoints([[112, 64], [156, 64], [196, 158], [132, 158]].map(([x, y]) => new Phaser.Geom.Point(x, y)), true);
     const glow = (x, y, tint, scale, alpha) => this.add.image(x, y, 'glow').setTint(tint).setScale(scale).setAlpha(alpha).setBlendMode(Phaser.BlendModes.ADD).setDepth(1002);
@@ -57,7 +59,7 @@ export default class Bedroom extends Phaser.Scene {
     let near = null; let best = 1e9;
     for (const s of this.spots) { const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, s.x, s.y); if (d < s.r && d < best) { best = d; near = s; } }
     this.ui.prompt(free ? near?.text : null);
-    if (free && this.goal && !near) this.ui.guide(...this.goal); else this.ui.guide(); // arrow over the desk, then the bed
+    if (free && this.goal && !near) this.ui.guide(...toPage(this.goal[0] - 640 + view.w / 2, this.goal[1])); else this.ui.guide(); // arrow over the desk, then the bed
     const pressed = [this.use.E, this.use.ENTER].filter((k) => Phaser.Input.Keyboard.JustDown(k)).length;
     if (pressed && free && near) near.run();
   }
