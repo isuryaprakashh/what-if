@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { buildHero } from '../art/character.js';
 import { HIM, HER, safeLook } from '../art/looks.js';
+import { pick, goWide } from '../systems/touch.js';
 import { askOwnLook } from '../services/makeown.js';
 import { sfx } from '../audio/sfx.js';
 
@@ -44,7 +45,7 @@ export default class Choose extends Phaser.Scene {
   }
   move(by) { this.at = (this.at + by + 3) % 3; sfx.blip(); this.draw(); }
   draw() {
-    this.foot.setText('Left and right to choose   Enter to pick   Esc to go back');
+    this.foot.setText(pick('Left and right to choose   Enter to pick   Esc to go back', 'Tap the one you want to be'));
     this.cards.forEach((c, i) => {
       const on = i === this.at;
       c.frame.clear().fillStyle(0x120c26, on ? 0.9 : 0.55).fillRect(c.x - 150, 160, 300, 420).lineStyle(5, on ? 0xffd890 : 0x4a3878).strokeRect(c.x - 150, 160, 300, 420);
@@ -72,8 +73,8 @@ export default class Choose extends Phaser.Scene {
     box.add(this.add.rectangle(640, 360, 1280, 720, 0x120c26));
     box.add(this.text(640, 110, 'This is you', 60, '#fff2d8', 'Pixelify Sans')); box.add(this.text(640, 172, 'and this is who carries whatever you leave for tomorrow', 34, '#c8b8e8'));
     [0, 1, 2, 3, 4].forEach((s) => box.add(this.add.sprite(290 + s * 175, 480, `own-${s}`).setScale(s ? 6 : 8).setOrigin(0.5, 0.94).play(`own-${s}-${s ? 'side' : 'down'}`)));
-    [['Enter  Begin', 'KeyE'], ['R  Change', 'KeyR'], ['Esc  Back', 'Escape']].forEach(([label, code], i) => {
-      box.add(this.text(390 + i * 250, 590, label, 40, '#ffd890').setInteractive({ useHandCursor: true }).on('pointerup', () => { if (!this.locked) this.familyKey(code); }));
+    [[pick('Enter  Begin', 'Begin'), 'KeyE'], [pick('R  Change', 'Change'), 'KeyR'], [pick('Esc  Back', 'Back'), 'Escape']].forEach(([label, code], i) => {
+      box.add(this.text(390 + i * 250, 590, label, pick(40, 52), '#ffd890').setPadding(30, pick(0, 14)).setInteractive({ useHandCursor: true }).on('pointerup', () => { if (!this.locked) this.familyKey(code); }));
     });
   }
   closeFamily() { this.family.destroy(); this.family = null; this.draw(); }
@@ -82,7 +83,7 @@ export default class Choose extends Phaser.Scene {
     else if (code === 'KeyR') this.create_(); else if (code === 'Escape') this.closeFamily();
   }
   begin(look) {
-    this.locked = true; sfx.relief(); buildHero(this, 'hero', look);
+    this.locked = true; sfx.relief(); buildHero(this, 'hero', look); goWide();
     this.cameras.main.fadeOut(600, 11, 10, 24);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Intro', this.run));
   }

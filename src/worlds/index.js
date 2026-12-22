@@ -1,6 +1,7 @@
 import { DREAM, PATH, TREES, dreamBlocked, buildDream, noise } from '../art/dream.js';
-import { makeCanvas, mix } from '../art/px.js';
+import { makeCanvas, mix, addSmooth } from '../art/px.js';
 import { makeMaze, centre, wallAt, MAZE_W, MAZE_H } from '../systems/maze.js';
+import { THEMES, themeOf } from './themes.js';
 import { spotOf } from '../systems/rules.js';
 
 const mushroom = (s, x, y, tint = 0x60e0ff) => {
@@ -9,17 +10,18 @@ const mushroom = (s, x, y, tint = 0x60e0ff) => {
   s.tweens.add({ targets: g, alpha: 0.3, duration: 1500 + x * 3, yoyo: true, repeat: -1 });
 };
 
-function beginning() {
+function beginning({ theme, name } = {}) {
+  const look = THEMES[themeOf(theme)];
   return {
-    title: 'The Beginning', w: DREAM.w, h: DREAM.h, start: PATH[0], exit: [618, 200], blocked: dreamBlocked,
+    title: name || 'The Beginning', look, w: DREAM.w, h: DREAM.h, start: PATH[0], exit: [618, 200], blocked: dreamBlocked,
     spot: spotOf, respawns: true,
     build(s) {
-      buildDream(s);
-      s.add.image(640, 360, 'sky').setScale(0.9).setScrollFactor(0.05).setDepth(-20);
+      buildDream(s, theme);
+      s.sky = s.add.image(640, 360, 'sky').setTint(look.sky).setScale(0.9).setScrollFactor(0.05).setDepth(-20);
       s.add.image(0, 0, 'island').setOrigin(0).setDepth(-10);
       TREES.forEach(([x, y, c], i) => {
         s.add.image(x, y + 1, 'blobshadow').setScale(2, 1.6).setAlpha(0.3).setDepth(-5);
-        const t = s.add.image(x, y + 3, `tree-${c}`).setOrigin(0.5, 1).setDepth(y);
+        const t = s.add.image(x, y + 3, `tree-${c}`).setOrigin(0.5, 1).setTint(look.trees).setDepth(y);
         s.tweens.add({ targets: t, scaleX: 1.025, duration: 1800 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       });
       [[140, 226], [232, 254], [296, 178], [372, 236], [440, 214], [508, 258], [570, 186], [286, 304], [384, 300]].forEach(([x, y]) => mushroom(s, x, y));
@@ -56,11 +58,11 @@ function tangle(seed) {
       for (let y = 0; y < MAZE_H; y++) for (let x = 0; x < MAZE_W; x++) {
         const n = noise(x / 5, y / 4) * 0.6 + noise(x / 14 + 9, y / 12) * 0.4;
         if (at(x, y)) {
-          const v = leaf[Math.min(3, Math.floor(n * 4 + ((x + y) & 1) * 0.4))];
+          const v = leaf[Math.min(3, Math.floor(n * 4 + 0.2))];
           put(x, y, !at(x, y + 6) ? (at(x, y + 5) ? '#1a2048' : (x % 5 === 0 ? '#1a2048' : '#222c5c')) : !at(x, y - 1) ? lit[2] : (noise(x * 1.7, y * 1.9) > 0.93 ? '#ffc0d8' : v));
-        } else put(x, y, at(x, y - 3) ? '#43326a' : floor[Math.min(2, Math.floor(n * 3 + ((x + y) & 1) * 0.3))]);
+        } else put(x, y, at(x, y - 3) ? '#43326a' : floor[Math.min(2, Math.floor(n * 3 + 0.15))]);
       }
-      ctx.putImageData(img, 0, 0); s.textures.addCanvas('tangle', c);
+      ctx.putImageData(img, 0, 0); addSmooth(s, 'tangle', c);
       s.add.image(0, 0, 'tangle').setOrigin(0).setDepth(-10);
       // Dead ends glow, so a wrong turn is still a nice place to be.
       for (let r = 0; r < 7; r++) for (let col = 0; col < 11; col++) {
@@ -71,4 +73,5 @@ function tangle(seed) {
   };
 }
 
-export const makeWorld = (name) => (name === 'tangle' ? tangle(Math.floor(Math.random() * 1e9)) : beginning());
+// place: { theme, name } chosen by AI to suit the player's list.
+export const makeWorld = (name, place) => (name === 'tangle' ? tangle(Math.floor(Math.random() * 1e9)) : beginning(place));

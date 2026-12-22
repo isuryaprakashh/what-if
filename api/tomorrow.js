@@ -46,7 +46,7 @@ export default async function handler(req, res) {
     alreadySaid: list(b.said, 4).map((s) => clip(s, 200)),
   };
   const out = await askJson({
-    system: SYSTEM, user, first: 'groq', budgetMs: 6500, backupMs: 3000, maxTokens: 500,
+    system: SYSTEM, user, first: 'groq', budgetMs: 6500, maxTokens: 500,
     check: (j) => { const line = clean(j.line, 220); return line && { line }; },
   });
   return out ? res.status(200).json(out) : res.status(503).json({ error: 'AI unavailable' });

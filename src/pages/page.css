@@ -1,0 +1,15 @@
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:32px 16px;display:grid;place-items:start center;background:linear-gradient(#16123a,#3a2668 60%,#683c84) fixed;color:#f4ecff;font:24px/1.35 "VT323",monospace}
+main{width:min(680px,100%);padding:26px 28px;background:#120c26;border:4px solid #b8a0e0;outline:4px solid #4a3878}
+h1{margin:0 0 6px;font:600 34px "Pixelify Sans",sans-serif;color:#ffd890}
+p{margin:6px 0 16px}label{display:block;margin:0 0 4px;color:#a8f4d0}
+input,textarea{width:100%;margin:0 0 16px;padding:10px 12px;font:inherit;color:#fff;background:#241a48;border:2px solid #6a58a0;border-radius:0}
+textarea{min-height:160px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+button,.link{min-height:48px;padding:8px 22px;font:inherit;color:#1c1230;background:#ffd890;border:0;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.link,.quiet{color:#f4ecff;background:#3a2c60}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #ffd890;outline-offset:2px}
+.note{min-height:32px;margin:12px 0 0;color:#ffc4d4}.note.good{color:#a8f4d0}
+.trap{position:absolute;left:-9999px}[hidden]{display:none!important}
+.item{margin:14px 0 0;padding:14px 16px;background:#1c1436;border-left:4px solid #ffd890}
+.item b{color:#ffd890;font-weight:400}.item time{color:#b8a8d8;font-size:20px}.item p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}

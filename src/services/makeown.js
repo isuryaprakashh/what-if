@@ -1,4 +1,5 @@
 // The "make my own" form: words or a photo. Resolves with a look, or null when the player goes back.
+import { touch } from '../systems/touch.js';
 import { makeLook } from './ai.js';
 
 // Shrinks the photo in the browser, so only a small copy is ever sent.
@@ -27,7 +28,7 @@ export function askOwnLook() {
       <div><button type="button" class="back">Back</button><button type="submit">Create me</button></div></form>`;
     document.body.append(wrap);
     const area = wrap.querySelector('textarea'); const file = wrap.querySelector('input'); const note = wrap.querySelector('.note'); const buttons = wrap.querySelector('[type=submit]');
-    area.value = lastText; area.focus();
+    area.value = lastText; if (!touch.on) area.focus();
     file.onchange = () => { wrap.querySelector('.photo span').textContent = file.files[0] ? `Photo: ${file.files[0].name}` : 'Or use a photo of yourself'; };
     wrap.querySelector('.back').onclick = () => close(null);
     wrap.querySelector('form').onsubmit = async (e) => {

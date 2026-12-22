@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { INTRO } from '../content/story.js';
+import { pick } from '../systems/touch.js';
 import { sfx } from '../audio/sfx.js';
 
 const GROUND = 520;
@@ -17,7 +18,7 @@ export default class Intro extends Phaser.Scene {
     for (let x = 0; x < 1280; x += 4) hill.fillRect(x, GROUND - 6 + Math.round(Math.sin(x * 0.012) * 1.5) * 4, 4, 240);
     this.add.graphics().fillStyle(0x0b0a18).fillRect(0, 0, 1280, 70).fillRect(0, 580, 1280, 140);
     this.caption = this.add.text(640, 632, '', { fontFamily: 'VT323', fontSize: 44, color: '#fff2d8' }).setOrigin(0.5);
-    this.add.text(1250, 694, 'Enter  Next      Esc  Skip', { fontFamily: 'VT323', fontSize: 28, color: '#b8a8d8' }).setOrigin(1, 0.5);
+    this.add.text(1250, 694, pick('Enter  Next      Esc  Skip', 'Tap to go on'), { fontFamily: 'VT323', fontSize: 28, color: '#b8a8d8' }).setOrigin(1, 0.5);
 
     this.me = this.add.sprite(520, GROUND, 'hero-0', 'down0').setScale(7).setOrigin(0.5, 0.94);
     this.pile = ICONS.map((icon, i) => {

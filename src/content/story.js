@@ -1,3 +1,5 @@
+import { kindOf } from '../systems/parse.js';
+
 // All story text lives here.
 // Who is talking: a plain line is the player's own thought, so write it as "I".
 // doubt(...) is their overthinking, guide(...) explains how to play. Tomorrow Me has his own lines below.
@@ -16,6 +18,7 @@ export const TASKS = [
     id: 'message', icon: 'letter', title: 'The unanswered message',
     body: 'It is three weeks old. If I reply now, I have to say sorry first.',
     done: 'Two lines. They were just happy to hear from me.',
+    ifStart: 'Two lines, and the silence is over.', ifWait: 'Three weeks becomes three weeks and a day.', ifLetGo: 'No more guilt, and maybe no more friend.',
     letGo: 'Some conversations are allowed to end. I am ending this one.',
     spots: [[196, 262], [452, 300], [350, 148]],
   },
@@ -23,6 +26,7 @@ export const TASKS = [
     id: 'assignment', icon: 'book', title: 'The assignment',
     body: 'I have opened the file eleven times. It is still blank.',
     done: 'My first sentence was bad. My second one was fine.',
+    ifStart: 'A bad first sentence that I can fix.', ifWait: 'The same blank page, with less time.', ifLetGo: 'I sleep tonight, and take the lower mark.',
     letGo: 'I will take the lower mark, and sleep.',
     spots: [[292, 208], [500, 196], [240, 330]],
   },
@@ -30,6 +34,7 @@ export const TASKS = [
     id: 'form', icon: 'form', title: 'The application form',
     body: 'I am on page 1 of 4. I can almost hear the deadline.',
     done: 'Sent. Whatever they say, it is off my back now.',
+    ifStart: 'Page 2 of 4, and it stops chasing me.', ifWait: 'The deadline moves one day closer.', ifLetGo: 'That door closes, and I stop staring at it.',
     letGo: 'It was never really what I wanted.',
     spots: [[400, 232], [286, 150], [520, 262]],
   },
@@ -37,6 +42,7 @@ export const TASKS = [
     id: 'call', icon: 'phone', title: 'The phone call',
     body: 'I keep almost calling. Then it gets too late to call.',
     done: 'Four minutes. I had been dreading four minutes.',
+    ifStart: 'A few awkward minutes, then it is over.', ifWait: 'I rehearse the same call all night again.', ifLetGo: 'I never know what they would have said.',
     letGo: 'I am not going to call. That is allowed.',
     spots: [[486, 168], [214, 200], [420, 320]],
   },
@@ -52,8 +58,9 @@ export const DOUBTS = {
 const ANY_DOUBTS = ['What if it goes wrong?', 'What if I am not ready?', 'What if it takes forever?', 'What if I should have started sooner?', 'What if it is not good enough?'];
 // Backup version of something the player typed.
 export const ownTask = (text) => ({
-  icon: 'form', title: text.length > 40 ? `${text.slice(0, 38)}...` : text, doubts: ANY_DOUBTS,
+  icon: kindOf(text).icon, title: text.length > 40 ? `${text.slice(0, 38)}...` : text, doubts: ANY_DOUBTS,
   body: 'This has been on my list for a while now.',
+  ifStart: 'The first small step takes a few minutes.', ifWait: 'Relief tonight. The same thing tomorrow, heavier.', ifLetGo: 'It stays undone, and I stop carrying it.',
   done: 'That was smaller than it looked.', letGo: 'This is not mine to carry any more.',
 });
 
@@ -96,7 +103,7 @@ export const LINES = {
   window: ['Every other window is dark. I am the last one awake.'],
   clock: ['11:47. It was 9:30 a minute ago.'],
   shelf: ['Six books. I have read the first chapter of all of them.'],
-  dreamStart: ['Where am I? It is so quiet here. And I feel so light.', 'Wait. Those are the things I keep putting off.', guide('Walk up to a creature and press Enter. Choose to start it, leave it for tomorrow, or let it go.'), guide('Once you have made a choice about every creature, the gate at the end of the path opens.')],
+  dreamStart: (own, painted, ai) => ['Where am I? It is so quiet here. And I feel so light.', 'Wait. Those are the things I keep putting off.', ...(own || painted ? [guide(`${`${ai ? 'AI built this world' : 'This world was built'} from ${own ? 'your to-do' : 'the example'} list.`}${painted ? ' Each landmark is one task. It lights up when you finish it.' : ''}`)] : []), guide('Walk up to a creature and press Enter. Choose to start it, leave it for tomorrow, or let it go.'), guide('Once you have made a choice about every creature, the gate at the end of the path opens.')],
   firstWeight: ['There it is again. It did not go away. It just went ahead of me.', guide('What you carry makes you older and slower. Finish it or let it go, and you get younger again.')],
   firstLetGo: (n) => [guide(`Letting go is allowed, but it has a price. You have ${n} ${n === 1 ? 'guide' : 'guides'} left for the maze ahead.`)],
   gateShut: (n) => [guide(`The gate is shut. ${n === 1 ? 'One creature is' : `${n} creatures are`} still waiting for you to choose. Follow the arrow.`)],
@@ -107,6 +114,13 @@ export const LINES = {
   noEcho: ['No guides left. I just have to pick a way and walk.'],
 };
 
+// Shown for an ending the player has not found yet.
+export const ENDING_HINTS = {
+  freedom: 'What if you finished more than you let go?',
+  acceptance: 'What if you let go of half of it?',
+  tomorrow: 'What if you carried something all the way through?',
+  quiet: 'What if you let go of everything?',
+};
 export const ENDINGS = {
   freedom: { title: 'Freedom', text: 'Nothing is waiting for you. It was never as big as it looked.' },
   acceptance: { title: 'Acceptance', text: 'You put some of it down on purpose. That was not giving up.' },

@@ -1,4 +1,5 @@
-import { addTexture, makeCanvas, rng, disc, mix } from './px.js';
+import { THEMES, themeOf } from '../worlds/themes.js';
+import { DETAIL, addLarge, addSmooth, makeCanvas, rng, disc, mix } from './px.js';
 
 export const DREAM = { w: 720, h: 460 };
 export const PATH = [[116, 250], [190, 250], [262, 222], [330, 190], [400, 218], [470, 250], [530, 224], [610, 196]];
@@ -41,13 +42,15 @@ export function dreamBlocked(x, y) {
   return TREES.some(([tx, ty]) => Math.abs(x - tx) < 10 && Math.abs(y - ty) < 6);
 }
 
-export function buildDream(scene) {
-  if (scene.textures.exists('island')) return;
+let painted = null;
+export function buildDream(scene, name) {
+  const id = themeOf(name); if (painted === id && scene.textures.exists('island')) return;
+  if (scene.textures.exists('island')) scene.textures.remove('island');
+  painted = id; const { grass, sand, edge, tuft } = THEMES[id];
   const { w, h } = DREAM; const [c, ctx] = makeCanvas(w, h);
   const img = ctx.createImageData(w, h);
   const put = (x, y, hex) => { const i = (y * w + x) * 4; const n = parseInt(hex.slice(1), 16); img.data[i] = n >> 16; img.data[i + 1] = (n >> 8) & 255; img.data[i + 2] = n & 255; img.data[i + 3] = 255; };
-  const grass = ['#2c6a70', '#33787a', '#3d8a80', '#4c9c86']; const sand = ['#a98aa8', '#bd9fb6', '#d2b6c2'];
-  const pick = (arr, v, x, y) => arr[Math.max(0, Math.min(arr.length - 1, Math.floor(v * arr.length + (((x + y) & 1) - 0.5) * 0.35)))];
+  const pick = (arr, v, x, y) => arr[Math.max(0, Math.min(arr.length - 1, Math.floor(v * arr.length)))];
   const land = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) land[y * w + x] = onIsland(x, y) ? 1 : 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -58,7 +61,7 @@ export function buildDream(scene) {
       if (d < 13) col = d > 11 ? '#8a6c90' : pick(sand, n, x, y);
       if (pd < 1.25) col = '#8a6c90';
       if (pd < 1) col = pd > 0.86 ? '#2a5a96' : (Math.floor(y) % 5 === 0 && noise(x / 9, y) > 0.6 ? '#b4ecf4' : '#4a90c4');
-      if (y < 1 || !land[(y - 1) * w + x]) col = '#8cd4a8';
+      if (y < 1 || !land[(y - 1) * w + x]) col = edge;
       put(x, y, col);
     } else {
       let k = 1; while (k < 40 && y - k >= 0 && !land[(y - k) * w + x]) k++;
@@ -71,22 +74,22 @@ export function buildDream(scene) {
   for (let i = 0; i < 900; i++) {
     const x = Math.floor(r() * w); const y = Math.floor(r() * h);
     if (!onIsland(x, y - 4) || !onIsland(x, y + 4) || pondAt(x, y) < 1.4 || pathDistance(x, y) < 18) continue;
-    if (r() < 0.6) { ctx.fillStyle = '#6cc09a'; ctx.fillRect(x, y - 2, 1, 3); ctx.fillRect(x + 2, y - 1, 1, 2); ctx.fillStyle = '#2a6068'; ctx.fillRect(x + 1, y, 1, 1); }
+    if (r() < 0.6) { ctx.fillStyle = tuft; ctx.fillRect(x, y - 2, 1, 3); ctx.fillRect(x + 2, y - 1, 1, 2); ctx.fillStyle = '#2a6068'; ctx.fillRect(x + 1, y, 1, 1); }
     else { ctx.fillStyle = petals[Math.floor(r() * 4)]; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 1, 1); }
   }
-  scene.textures.addCanvas('island', c);
-  buildSky(scene);
+  addSmooth(scene, 'island', c);
+  if (!scene.textures.exists('sky')) buildSky(scene);
 }
 
+// The sky is painted large with real gradients, so it stays smooth on any screen.
 export function buildSky(scene) {
-  addTexture(scene, 'sky', 480, 270, (p, c) => {
-    const bands = ['#16123a', '#1e1748', '#2a1d58', '#3a2668', '#4e3078', '#683c84', '#86508c', '#a86a94'];
-    for (let y = 0; y < 270; y++) for (let x = 0; x < 480; x += 2) {
-      const v = y / 270 * (bands.length - 1); const i = Math.floor(v);
-      p(x, y, 2, 1, bands[Math.min(bands.length - 1, i + (v - i > (((x >> 1) + y) % 2 ? 0.3 : 0.75) ? 1 : 0))]);
-    }
-    const r = rng(3);
-    for (let i = 0; i < 170; i++) p(Math.floor(r() * 480), Math.floor(r() * 200), 1, 1, r() > 0.7 ? '#ffffff' : '#9c90d8');
-    disc(c, 356, 62, 30, '#4a3478'); disc(c, 356, 62, 25, '#f4dcc0'); disc(c, 352, 58, 20, '#fff2d8'); disc(c, 366, 70, 4, '#e0c0b0'); disc(c, 344, 66, 3, '#e8d0b8'); disc(c, 360, 50, 3, '#e8d0b8');
-  });
+  const [c, ctx] = makeCanvas(480 * DETAIL, 270 * DETAIL); ctx.scale(DETAIL, DETAIL);
+  const g = ctx.createLinearGradient(0, 0, 0, 270);
+  ['#16123a', '#1e1748', '#2a1d58', '#3a2668', '#4e3078', '#683c84', '#86508c', '#a86a94'].forEach((color, i, all) => g.addColorStop(i / (all.length - 1), color));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 480, 270);
+  const dot = (x, y, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+  const r = rng(3); for (let i = 0; i < 170; i++) dot(r() * 480, r() * 200, 0.3 + r() * 0.5, r() > 0.7 ? '#ffffff' : '#9c90d8');
+  const halo = ctx.createRadialGradient(356, 62, 22, 356, 62, 52); halo.addColorStop(0, '#f4dcc066'); halo.addColorStop(1, '#f4dcc000'); ctx.fillStyle = halo; ctx.fillRect(300, 6, 112, 112);
+  dot(356, 62, 25, '#f4dcc0'); dot(353, 59, 21, '#fff2d8'); dot(366, 70, 4, '#e0c0b0'); dot(344, 66, 3, '#e8d0b8'); dot(360, 50, 3, '#e8d0b8');
+  addLarge(scene, 'sky', c);
 }

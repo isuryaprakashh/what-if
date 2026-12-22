@@ -3,6 +3,7 @@ import Player from '../systems/player.js';
 import { startRun } from './Dream.js';
 import { ROOM } from '../art/bedroom.js';
 import { DESK_TASK, LINES, CARE } from '../content/story.js';
+import { pick } from '../systems/touch.js';
 import { music } from '../audio/music.js';
 import { sfx } from '../audio/sfx.js';
 
@@ -42,7 +43,7 @@ export default class Bedroom extends Phaser.Scene {
       { x: 191, y: 78, r: 16, text: 'Enter  Look at the shelf', run: () => this.ui.say(LINES.shelf) },
     ];
     this.use = this.input.keyboard.addKeys('E,ENTER'); this.esc = this.input.keyboard.addKey('ESC');
-    this.time.delayedCall(1300, async () => { await this.ui.say(LINES.bedroomStart); this.goal = [968, 215]; this.ui.objective('Look at the desk'); this.ui.hint('Arrow keys or WASD to walk. Enter to look. Esc to pause.'); });
+    this.time.delayedCall(1300, async () => { await this.ui.say(LINES.bedroomStart); this.goal = [968, 215]; this.ui.objective('Look at the desk'); this.ui.hint(pick('Arrow keys or WASD to walk. Enter to look. Esc to pause.', 'Slide your left thumb to walk. The button on the right looks at things.')); });
     this.ui.busy = true; // hold still while the room fades in
   }
   blocked(x, y) {
@@ -62,10 +63,10 @@ export default class Bedroom extends Phaser.Scene {
   }
   async desk() {
     if (this.postponed) return this.ui.say(LINES.decided);
-    const options = [{ id: 'start', label: 'Start', note: 'I could just begin.' }, { id: 'tomorrow', label: 'Tomorrow', note: 'I will feel better right now.' }];
-    if (await this.ui.choose({ ...this.deskTask, who: 'me', options }) === 'start') {
+    const options = [{ id: 'start', label: 'What if I start now?', note: 'One bad sentence, and it has begun.', cost: 'Start' }, { id: 'tomorrow', label: 'What if I do it tomorrow?', note: 'I will feel better right now.', cost: 'Postpone' }];
+    if (await this.ui.choose({ ...this.deskTask, who: 'me', tall: true, options }) === 'start') {
       await this.ui.say(this.run.items ? LINES.deskStartOwn : LINES.deskStart);
-      await this.ui.choose({ ...this.deskTask, who: 'me', options: [options[1]] });
+      await this.ui.choose({ ...this.deskTask, who: 'me', tall: true, options: [options[1]] });
     }
     this.postponed = true; sfx.relief();
     this.tweens.killTweensOf(this.lamp); this.tweens.add({ targets: this.lamp, alpha: 0.12, duration: 900 });
@@ -86,12 +87,12 @@ export default class Bedroom extends Phaser.Scene {
     this.ui.tweens.add({ targets: clock, alpha: 0, delay: 700, duration: 700, onComplete: async () => {
       clock.destroy();
       // Usually ready by now. If AI is slow, say so instead of showing a black screen.
-      const wait = this.ui.add.text(640, 360, 'Falling asleep...', { fontFamily: 'VT323', fontSize: 40, color: '#b8a8d8' }).setOrigin(0.5).setAlpha(0);
+      const wait = this.ui.add.text(640, 360, this.run.items ? 'Building a dream from your to-do list...' : 'Falling asleep...', { fontFamily: 'VT323', fontSize: 40, color: '#b8a8d8' }).setOrigin(0.5).setAlpha(0);
       this.ui.tweens.add({ targets: wait, alpha: 1, delay: 500, duration: 600 });
-      const { tasks, care } = await this.run.journey;
+      const { tasks, care, place } = await this.run.journey;
       this.ui.tweens.killTweensOf(wait); wait.destroy();
       if (care) await this.ui.say(CARE, 'guide');
-      this.scene.start('Dream', { run: startRun(tasks), world: 'beginning' });
+      this.scene.start('Dream', { run: startRun(tasks, place), world: 'beginning' });
     } });
   }
 }

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Feedback | WHAT IF?</title><link rel="icon" href="data:,">
+</head>
+<body><main>
+  <h1>What did you think?</h1>
+  <p>What felt true, what confused you, what broke? A sentence is plenty.</p>
+  <form novalidate>
+    <label for="name">Your name (optional)</label><input id="name" name="name" maxlength="60" autocomplete="nickname">
+    <label for="message">Your feedback</label><textarea id="message" name="message" maxlength="2000" required></textarea>
+    <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="row"><a class="link" href="/">Back to the game</a><button type="submit">Send</button></div>
+  </form>
+  <p class="note" role="status"></p>
+</main><script type="module" src="/src/pages/feedback.js"></script></body>
+</html>

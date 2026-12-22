@@ -2,14 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <title>WHAT IF?</title>
+  <meta name="description" content="A game about putting things off. AI builds a dream world from your own to-do list, and you decide what to start, postpone or let go.">
   <link rel="icon" href="data:,">
   <style>
-    html,body{margin:0;height:100%;background:#0b0a18;overflow:hidden}
-    #game{height:100%}
+    html{font-variant-ligatures:none}
+    html,body{margin:0;height:100%;background:#0b0a18;overflow:hidden;overscroll-behavior:none}
+    body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    #game{height:100%;height:100dvh}
     canvas{image-rendering:auto!important;display:block}
-    .own{position:fixed;inset:0;display:grid;place-items:center;background:#0b0a18b8;font:24px "VT323",monospace;color:#f4ecff;overflow:auto}
+    .own{position:fixed;left:0;right:0;top:var(--from,0px);height:var(--seen,100%);display:grid;place-items:safe center;touch-action:pan-y;-webkit-user-select:text;user-select:text;background:#0b0a18b8;font:24px "VT323",monospace;color:#f4ecff;overflow:auto}
     .own form{box-sizing:border-box;width:min(600px,94vw);padding:24px 28px;background:#120c26;border:4px solid #b8a0e0;outline:4px solid #4a3878}
     .own h2{margin:0;font:600 30px "Pixelify Sans",sans-serif;color:#ffd890}
     .own p{margin:6px 0 14px}.own .small{color:#b8a8d8;font-size:20px;margin:10px 0 16px}
@@ -28,10 +31,43 @@
     .own button{padding:8px 20px;font:inherit;cursor:pointer;color:#1c1230;background:#ffd890;border:0}
     .own .back{color:#f4ecff;background:#3a2c60}
     .own :focus-visible{outline:3px solid #ffd890;outline-offset:2px}
+    /* Phone held sideways: little height, less still with the keyboard open. */
+    @media (max-height:520px){
+      .own form{width:min(760px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));padding:10px 18px;font-size:20px}
+      .own h2{font-size:24px}.own p{margin:2px 0 8px}.own .small{font-size:17px;margin:4px 0 8px}.own .note{min-height:0;margin:4px 0}
+      .own textarea{height:84px}.own li{margin-bottom:4px}.own li span{font-size:18px}.own label.photo{margin:6px 0}
+      .own div{position:sticky;bottom:0;background:#120c26;padding:6px 0}
+    }
+    @media (orientation:portrait){#pad .act.high{bottom:calc(32px + env(safe-area-inset-bottom))}}
+    @media (pointer:coarse){.own button{min-height:48px;min-width:96px}.own input{min-height:44px}}
+    /* Touch controls. They only appear when touch is in use. */
+    #pad [hidden],#turn[hidden]{display:none!important}
+    #pad .zone{position:fixed;left:0;top:24%;bottom:0;width:48%;touch-action:none}
+    #pad .ring{position:absolute;left:calc(100px + env(safe-area-inset-left));top:calc(100% - 100px - env(safe-area-inset-bottom));width:132px;height:132px;margin:-66px 0 0 -66px;box-sizing:border-box;border:3px solid #fff2d8;border-radius:50%;background:#120c2680;opacity:.45}
+    #pad .ring.live{opacity:.8}
+    #pad .knob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:#ffd890}
+    #pad button{position:fixed;touch-action:none;box-sizing:border-box;padding:0;font:24px "VT323",monospace;color:#fff2d8;background:#1c1436cc;border:3px solid #b8a0e0;cursor:pointer}
+    #pad .act{right:calc(24px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;opacity:.4}
+    #pad .act.ready{opacity:1;color:#1c1230;background:#ffd890;border-color:#fff2d8}
+    #pad .act.high{bottom:calc(28% + env(safe-area-inset-bottom))}
+    #pad .guide{right:calc(132px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;font-size:20px;color:#1c1230;background:#a8f4d0;border-color:#fff2d8}
+    #pad .back{right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));min-width:64px;height:48px;border-radius:12px}
+    #pad .down{transform:scale(.92);filter:brightness(1.2)}
+    #turn{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:#0b0a18f2;color:#fff2d8;font:26px "VT323",monospace}
+    #turn i{width:56px;height:96px;border:5px solid #ffd890;border-radius:12px;animation:turn 2.4s ease-in-out infinite}
+    #turn b{font:600 32px "Pixelify Sans",sans-serif;color:#ffd890}
+    #turn button{min-height:48px;padding:0 20px;font:inherit;color:#d8ccf0;background:none;border:2px solid #6a58a0}
+    @keyframes turn{0%,25%{transform:none}60%,100%{transform:rotate(90deg)}}
+    @media (prefers-reduced-motion:reduce){#turn i{animation:none;transform:rotate(90deg)}}
   </style>
 </head>
 <body>
   <div id="game" role="application" aria-label="WHAT IF? game. Move with the arrow keys or WASD, interact with Enter or E."></div>
+  <div id="pad">
+    <div class="zone" hidden><div class="ring"><div class="knob"></div></div></div>
+    <button type="button" class="guide" hidden></button><button type="button" class="act" hidden></button><button type="button" class="back" hidden></button>
+  </div>
+  <div id="turn" hidden><i></i><b>Turn your phone sideways</b><span>The dream is wide. It fits better that way.</span><button type="button">Play upright instead</button></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

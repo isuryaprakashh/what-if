@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   if (!photo && text.length < 3) return res.status(400).json({ error: 'Nothing described' });
   const out = await askJson({
     system: SYSTEM, user: photo ? { task: 'Use the attached photo.' } : { description: text }, image: photo,
-    first: photo ? 'gemini' : 'groq', only: photo ? 'gemini' : undefined, budgetMs: photo ? 15000 : 9000, backupMs: photo ? 0 : 4500, maxTokens: 600,
+    first: photo ? 'gemini' : 'groq', only: photo ? 'gemini' : undefined, budgetMs: photo ? 15000 : 9000, maxTokens: 600,
     check: (j) => (j.none === true ? { none: true } : j.style && j.top ? { look: safeLook(j) } : null),
   });
   return out ? res.status(200).json(out) : res.status(503).json({ error: 'AI unavailable' });

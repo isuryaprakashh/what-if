@@ -37,12 +37,47 @@ export function disc(ctx, cx, cy, r, color, ry = r) {
     if (half > 0) ctx.fillRect(Math.round(cx) - half, Math.round(cy) + y, half * 2, 1);
   }
 }
-export function addTexture(scene, key, w, h, draw, line) {
+// --- Smooth look ---
+// The art is drawn small, then enlarged with rounded edges, so nothing looks blocky on screen.
+export const DETAIL = 4;
+// Scale2x: doubles the size and rounds corners by looking at each pixel's neighbours.
+function double(src, w, h) {
+  const out = new Uint32Array(w * h * 4); const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : src[y * w + x]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = src[y * w + x]; const a = at(x, y - 1); const b = at(x + 1, y); const c = at(x - 1, y); const d = at(x, y + 1); const i = (y * 2 * w * 2) + x * 2;
+    out[i] = c === a && c !== d && a !== b ? a : p; out[i + 1] = a === b && a !== c && b !== d ? b : p;
+    out[i + w * 2] = d === c && d !== b && c !== a ? c : p; out[i + w * 2 + 1] = b === d && b !== a && d !== c ? d : p;
+  }
+  return out;
+}
+// Returns an enlarged, rounded copy. `into` reuses an existing canvas.
+export function enlarge(canvas, into) {
+  let { width: w, height: h } = canvas; let px = new Uint32Array(canvas.getContext('2d').getImageData(0, 0, w, h).data.buffer);
+  const goal = w * h > 60000 ? DETAIL : DETAIL * 2; // small art goes one step further, then shrinks, for a softer edge
+  for (let k = 1; k < goal; k *= 2) { px = double(px, w, h); w *= 2; h *= 2; }
+  const [big, b] = makeCanvas(w, h); b.putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0);
+  const out = into || makeCanvas(canvas.width * DETAIL, canvas.height * DETAIL)[0]; const o = out.getContext('2d');
+  o.clearRect(0, 0, out.width, out.height); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(big, 0, 0, out.width, out.height);
+  return out;
+}
+// Tells Phaser the enlarged picture still has its small size in the world.
+function shrinkFrame(f) {
+  f.cutWidth /= DETAIL; f.cutHeight /= DETAIL; f.width = f.cutWidth; f.height = f.cutHeight;
+  f.data.sourceSize.w /= DETAIL; f.data.sourceSize.h /= DETAIL; f.halfWidth = f.data.sourceSize.w / 2; f.halfHeight = f.data.sourceSize.h / 2; f.centerX = f.halfWidth; f.centerY = f.halfHeight;
+}
+// For pictures that were already painted DETAIL times larger.
+export function addLarge(scene, key, canvas) { if (!scene.textures.exists(key)) shrinkFrame(scene.textures.addCanvas(key, canvas).get('__BASE')); }
+export function addSmooth(scene, key, canvas, frames) {
+  const tex = scene.textures.addCanvas(key, enlarge(canvas)); shrinkFrame(tex.get('__BASE'));
+  for (const [name, x, y, w, h] of frames || []) shrinkFrame(tex.add(name, 0, x * DETAIL, y * DETAIL, w * DETAIL, h * DETAIL));
+  return tex;
+}
+export function addTexture(scene, key, w, h, draw, line, raw) {
   if (scene.textures.exists(key)) return;
   const [c, ctx] = makeCanvas(w, h);
   draw(painter(ctx), ctx);
   if (line) outline(ctx, line);
-  scene.textures.addCanvas(key, c);
+  if (raw) scene.textures.addCanvas(key, c); else addSmooth(scene, key, c);
 }
 // White banded light. Tint it and use additive blending.
 export function addGlow(scene, key, r, steps = 7) {

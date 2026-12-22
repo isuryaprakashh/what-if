@@ -1,10 +1,13 @@
-import { defineConfig, loadEnv } from 'vite';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+import { defineConfig } from 'vite';
 
 // Runs the api/ functions during local development, the way Vercel runs them online.
 const localApi = {
   name: 'local-api',
   configureServer(server) {
     server.middlewares.use(async (req, res, next) => {
+      if (/^\/(feedback|admin)(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/(feedback|admin)/, '/$1.html'); // like cleanUrls on Vercel
       const name = /^\/api\/([a-z]+)(?:\?|$)/.exec(req.url)?.[1];
       if (!name) return next();
       try {
@@ -20,10 +23,10 @@ const localApi = {
   },
 };
 
-export default defineConfig(({ mode, command }) => {
+export default defineConfig(({ command }) => {
   if (command === 'serve') {
-    const env = loadEnv(mode, process.cwd(), '');
-    for (const k of Object.keys(env)) if (/^(GROQ|GEMINI|LLM)_/.test(k)) process.env[k] ??= env[k];
+    let env = {}; try { env = parseEnv(readFileSync('.env.local', 'utf8')); } catch { /* no keys: the game uses its written lines */ }
+    for (const k of Object.keys(env)) if (/^(GROQ|GEMINI|LLM|CLOUDFLARE|CF|SUPABASE|NEXT_PUBLIC_SUPABASE|ADMIN)_/.test(k)) process.env[k] = env[k];
   }
-  return { plugins: [localApi], build: { chunkSizeWarningLimit: 1500 } };
+  return { plugins: [localApi], build: { chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'feedback.html', 'admin.html'] } } };
 });

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import * as rules from '../systems/rules.js';
-import { ENDINGS } from '../content/story.js';
+import { ENDINGS, ENDING_HINTS } from '../content/story.js';
+import { found, reach, ALL } from '../services/progress.js';
+import { touch } from '../systems/touch.js';
 import { music } from '../audio/music.js';
 import { sfx } from '../audio/sfx.js';
 
@@ -10,7 +12,7 @@ export default class Ending extends Phaser.Scene {
   init({ run, line }) { this.run = run; this.linePromise = line; }
   create() {
     this.scene.get('Ui').clear(); music.play('ending'); this.cameras.main.fadeIn(1500, 255, 242, 216);
-    const { tasks } = this.run; const end = ENDINGS[rules.endingFor(tasks)]; const weight = rules.weightOf(tasks);
+    const { tasks } = this.run; const id = rules.endingFor(tasks); const end = ENDINGS[id]; const isNew = reach(id); const seen = found(); const weight = rules.weightOf(tasks);
     const text = (x, y, t, size, color, more) => this.add.text(x, y, t, { fontFamily: 'VT323', fontSize: size, color, ...more });
     this.add.image(640, 360, 'sky').setDisplaySize(1600, 900).setTint(0xffc8a8);
     const g = this.add.graphics(); // sunrise
@@ -44,12 +46,22 @@ export default class Ending extends Phaser.Scene {
       made.forEach((t) => t.destroy());
     }
 
-    const foot = text(640, 684, left.length ? 'C  Copy my list      Enter  Play again' : 'Enter  Play again', 32, '#ffd890', { stroke: '#1c1230', strokeThickness: 6 }).setOrigin(0.5);
+    // What is left to discover, with a nudge towards one of them.
+    const next = ALL.find((e) => !seen.includes(e));
+    text(640, touch.on ? 24 : 648, `${isNew ? 'New ending!   ' : ''}${seen.length} of ${ALL.length} endings found${next ? `   ${ENDING_HINTS[next]}` : '   You have seen them all.'}`, 30, '#a8f4d0', { stroke: '#1c1230', strokeThickness: 6 }).setOrigin(0.5);
+    if (isNew) this.time.delayedCall(1300, () => sfx.found());
+
+    const foot = (x, key, words) => text(x, touch.on ? 672 : 684, touch.on ? words : `${key}  ${words}`, touch.on ? 46 : 32, '#ffd890', { stroke: '#1c1230', strokeThickness: 6, padding: { x: 26, y: touch.on ? 14 : 2 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     const list = left.map((t) => `[ ] ${t.todo}${t.step ? `\n    First step: ${t.step}` : ''}`).join('\n');
-    if (left.length) this.input.keyboard.on('keydown-C', async () => {
-      try { await navigator.clipboard.writeText(list); foot.setText('Copied.      Enter  Play again'); } catch { foot.setText('Copying is blocked here.      Enter  Play again'); }
-    });
+    if (left.length) {
+      const copy = foot(360, 'C', 'Copy my list');
+      const save = async () => { try { await navigator.clipboard.writeText(list); copy.setText('Copied'); } catch { copy.setText('Copying is blocked here'); } };
+      copy.on('pointerup', save); this.input.keyboard.on('keydown-C', save);
+    }
+    const replay = foot(left.length ? 640 : 480, 'Enter', 'Play again');
+    const tell = () => window.open('/feedback', '_blank', 'noopener');
+    foot(left.length ? 920 : 800, 'F', 'Give feedback').on('pointerup', tell); this.input.keyboard.on('keydown-F', tell);
     const again = () => { sfx.blip(); this.scene.start('Title'); };
-    this.time.delayedCall(1500, () => { for (const k of ['E', 'ENTER', 'SPACE']) this.input.keyboard.once(`keydown-${k}`, again); });
+    this.time.delayedCall(1500, () => { replay.once('pointerup', again); for (const k of ['E', 'ENTER', 'SPACE']) this.input.keyboard.once(`keydown-${k}`, again); });
   }
 }

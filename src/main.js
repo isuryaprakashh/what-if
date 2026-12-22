@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { inject } from '@vercel/analytics';
+import { injectSpeedInsights } from '@vercel/speed-insights';
 import '@fontsource/vt323/latin-400.css';
 import '@fontsource/pixelify-sans/latin-600.css';
 import Boot from './scenes/Boot.js';
@@ -22,11 +24,12 @@ const game = new Phaser.Game({
   width: 1280,
   height: 720,
   backgroundColor: '#0b0a18',
-  pixelArt: true,
+  antialias: true, roundPixels: false, // smooth edges, and movement that glides instead of snapping
+  input: { activePointers: 3 }, // hold with one thumb, push doubts away with the other
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [Boot, Title, Choose, Intro, Bedroom, Dream, Ending, Ui],
 });
-if (import.meta.env.DEV) window.__game = game;
+if (import.meta.env.DEV) window.__game = game; else { inject(); injectSpeedInsights(); } // visits and page speed, on the live site only
 
 // Refit whenever the page changes size, including going full screen.
 new ResizeObserver(() => {

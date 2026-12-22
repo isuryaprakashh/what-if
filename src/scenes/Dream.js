@@ -1,15 +1,20 @@
 import Phaser from 'phaser';
 import Player from '../systems/player.js';
+import { kindOf } from '../systems/parse.js';
 import { LINES, GOODBYE_DOUBTS } from '../content/story.js';
 import * as rules from '../systems/rules.js';
 import { cellAt, centre } from '../systems/maze.js';
+import { pick as either } from '../systems/touch.js';
+import { LANDMARKS } from '../worlds/themes.js';
 import { makeWorld } from '../worlds/index.js';
 import { tomorrowLine, remember, recall } from '../services/ai.js';
 import { music } from '../audio/music.js';
 import { sfx } from '../audio/sfx.js';
 
+const CALM = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; // no shake or zoom for players who ask for less motion
+
 // Everything that lasts for one playthrough, across worlds.
-export const startRun = (defs) => ({ tasks: defs.map(rules.newTask), met: new Set(), said: [], guidesUsed: 0, last: recall() });
+export const startRun = (defs, place) => ({ place, tasks: defs.map(rules.newTask), met: new Set(), said: [], guidesUsed: 0, last: recall() });
 
 // Plays any dream world. The world itself (map, walls, gate) comes from worlds/.
 export default class Dream extends Phaser.Scene {
@@ -17,7 +22,7 @@ export default class Dream extends Phaser.Scene {
   init({ run, world }) { this.run = run; this.tasks = run.tasks; this.name = world; }
   create() {
     this.ui = this.scene.get('Ui'); this.ui.clear();
-    this.world = makeWorld(this.name); music.play(this.name);
+    this.world = makeWorld(this.name, this.run.place); this.marks = []; music.play(this.name);
     this.weight = 0; this.relief = 0; this.grey = 0; this.told = this.name !== 'beginning';
     this.over = false; this.meeting = false; this.echoing = false;
 
@@ -25,29 +30,57 @@ export default class Dream extends Phaser.Scene {
     cam.setZoom(4).setBounds(0, 0, w, h).fadeIn(1800, 240, 226, 255);
     this.color = cam.postFX?.addColorMatrix();
     this.world.build(this);
-    this.add.particles(0, 0, 'dot', { x: { min: 40, max: w - 40 }, y: { min: 60, max: h - 40 }, tint: [0xfff0a0, 0xa0f4f0, 0xffc0d8], scale: 0.6, alpha: { start: 0.9, end: 0 }, speed: { min: 3, max: 10 }, lifespan: 4500, frequency: 90, blendMode: 'ADD' }).setDepth(901);
+    this.add.particles(0, 0, 'dot', { x: { min: 40, max: w - 40 }, y: { min: 60, max: h - 40 }, tint: this.world.look?.air || [0xfff0a0, 0xa0f4f0, 0xffc0d8], scale: 0.6, alpha: { start: 0.9, end: 0 }, speed: { min: 3, max: 10 }, gravityY: this.world.look?.fall || 0, lifespan: 4500, frequency: 90, blendMode: 'ADD' }).setDepth(901);
     this.gate = this.add.image(exit[0], exit[1], 'gate-shut').setOrigin(0.5, 1).setDepth(exit[1] - 4);
     this.gateGlow = this.add.image(exit[0], exit[1] - 24, 'glow').setTint(0xffd070).setScale(1.1).setAlpha(0).setBlendMode('ADD').setDepth(903);
     this.gateOpen = false;
 
     this.views = [];
-    this.player = new Player(this, ...start, (x, y) => this.world.blocked(x, y) || this.inDread(x, y));
+    this.player = new Player(this, ...start, (x, y) => this.solid(x, y) || this.inDread(x, y));
     cam.startFollow(this.player.sprite, false, 0.12, 0.12, 0, 14);
     const open = this.tasks.filter(rules.isOpen);
     this.views = open.map((t, i) => this.makeView(t, i, open.length));
     if (!this.world.respawns) this.views.forEach((v) => v.box.setScale(rules.shadowScale(v.task) * 0.8));
+    this.sparkle = this.add.particles(0, 0, 'dot', { speed: { min: 4, max: 18 }, scale: { start: 1, end: 0 }, lifespan: 650, tint: [0xffe070, 0xff90c0, 0xa0f4f0], blendMode: 'ADD', emitting: false }).setDepth(880);
+    if (this.world.respawns) this.tasks.forEach((t, i) => this.plant(t, i));
     this.keysUse = this.input.keyboard.addKeys('E,ENTER,Q,ESC');
     this.refresh(); this.checkGate(true);
     this.ui.busy = true;
     const back = this.name === 'beginning' && this.run.last && this.askTomorrow('return');
-    this.time.delayedCall(700, () => this.ui.place(this.world.title));
-    this.time.delayedCall(2600, () => this.arrive(open.length, back));
+    this.time.delayedCall(700, () => this.ui.place(this.world.title, this.name === 'beginning' && this.run.place?.own ? 'built from your to-do list' : ''));
+    const wide = this.name === 'beginning' && !CALM; if (wide) this.reveal(cam);
+    this.time.delayedCall(wide ? 3900 : 2600, () => this.arrive(open.length, back));
+  }
+  // Opens on the whole world made from the player's list, then glides down to them.
+  reveal(cam) {
+    const zoom = (z) => { cam.setZoom(z); this.sky.setScale(0.9 * 4 / z); }; zoom(1.85);
+    this.tweens.addCounter({ from: 1.85, to: 4, delay: 1700, duration: 2000, ease: 'Sine.inOut', onUpdate: (t) => zoom(t.getValue()), onComplete: () => zoom(4) });
   }
   async arrive(open, back) {
-    if (this.name === 'beginning') await this.ui.say(LINES.dreamStart);
+    if (this.name === 'beginning') await this.ui.say(LINES.dreamStart(this.run.place?.own, this.marks.length > 0, this.run.place?.ai));
     else await this.ui.say([...LINES.tangleStart(this.guides), ...(open ? LINES.tangleCarry : [])]);
     this.tellGoal();
     if (back) await this.visit('return', back);
+  }
+
+  solid(x, y) { return this.world.blocked(x, y) || this.marks.some((m) => Math.abs(x - m.x) < 13 && Math.abs(y - m.y + 2) < 6 && Math.abs(this.player.y - m.y + 2) + Math.abs(this.player.x - m.x) > 8); }
+
+  // --- Landmarks: one AI painting for each task, standing in the dream ---
+  // If a painting could not be made, a landmark drawn in code stands there instead.
+  async plant(task, i) {
+    const art = await Promise.race([task.art, new Promise((r) => setTimeout(r, 12000))]); const spot = LANDMARKS[i];
+    if (!spot || !this.scene.isActive() || this.name !== 'beginning' || this.over) return;
+    const [x, y] = spot; let key = `mark-${kindOf(task.todo || task.title).mark}`; let size = 1.35;
+    if (art) { key = `art-${task.id}`; if (this.textures.exists(key)) this.textures.remove(key); this.textures.addCanvas(key, art); size = 66 / Math.max(art.width, art.height); }
+    this.add.image(x, y, 'blobshadow').setScale((art ? art.width : 30) * size / 15, 1.7).setAlpha(0.35).setDepth(-5);
+    const glow = this.add.image(x, y - 26, 'glow').setTint(0xffd890).setScale(0.9).setAlpha(0).setBlendMode('ADD').setDepth(y - 1);
+    const img = this.add.image(x, y + 2, key).setOrigin(0.5, 1).setScale(0).setDepth(y); this.marks.push({ x, y, img, glow, task, size });
+    this.tweens.add({ targets: img, scale: size, duration: 700, ease: 'Back.out' }); this.paintMark(this.marks.at(-1));
+  }
+  // Dim while it waits, bright once it is finished, a ghost once it is let go.
+  paintMark(m) {
+    const s = m.task.status; m.img.setTint(s === 'done' ? 0xffffff : s === 'letgo' ? 0xc0b0ff : 0xb0a4cc);
+    this.tweens.add({ targets: m.img, alpha: s === 'letgo' ? 0.35 : 1, duration: 900 }); this.tweens.add({ targets: m.glow, alpha: s === 'done' ? 0.7 : 0, duration: 900 });
   }
 
   // --- Where to go ---
@@ -55,7 +88,7 @@ export default class Dream extends Phaser.Scene {
   get unfaced() { return this.tasks.filter((t) => t.status === 'waiting').length; }
   tellGoal() {
     if (this.over) return;
-    if (this.name === 'tangle') { this.ui.objective('Find the light on the far side'); this.ui.hint(this.guides ? `Q  Send a guide ahead (${this.guides} left)` : 'No guides left. Find your own way.'); return; }
+    if (this.name === 'tangle') { this.ui.objective('Find the light on the far side'); this.ui.hint(this.guides ? either(`Q  Send a guide ahead (${this.guides} left)`, 'Lost? Tap Guide to send one ahead.') : 'No guides left. Find your own way.'); return; }
     const n = this.unfaced;
     this.ui.objective(n ? `Face what is waiting: ${this.tasks.length - n} of ${this.tasks.length}` : 'Go through the gate');
     this.ui.hint(n ? 'Follow the arrow. Press Enter next to a creature.' : 'Follow the arrow to the light.');
@@ -110,6 +143,8 @@ export default class Dream extends Phaser.Scene {
     this.player.speed = rules.speedFor(this.weight) * (this.relief > 0 ? rules.RELIEF_BOOST : 1);
     const free = this.ui.free && !this.over && !this.meeting;
     this.player.update(dt, free);
+
+    if (this.relief > 0 && Math.hypot(this.player.vx, this.player.vy) > 20) this.sparkle.emitParticleAt(this.player.x, this.player.y - 6, 1);
 
     // Relief makes the world vivid; weight drains its colour.
     const target = this.relief > 0 ? 0.7 : -0.13 * Math.min(6, this.weight);
@@ -178,6 +213,7 @@ export default class Dream extends Phaser.Scene {
 
   // Match the hero, the pack and the to-do list to the current weight.
   refresh() {
+    this.marks.forEach((m) => { if (m.shown !== m.task.status) { m.shown = m.task.status; this.paintMark(m); } });
     this.weight = rules.weightOf(this.tasks);
     this.player.setStage(rules.stageFor(this.weight)); this.ui.stage = this.player.stage;
     this.player.setPack(this.tasks.filter((t) => t.status === 'carried').map((t) => t.icon));
@@ -198,8 +234,13 @@ export default class Dream extends Phaser.Scene {
   }
   wait(ms) { return new Promise((r) => this.time.delayedCall(ms, r)); }
   burst(x, y, tint, n = 40) {
-    this.add.particles(x, y, 'dot', { speed: { min: 20, max: 90 }, scale: { start: 1.2, end: 0 }, lifespan: 1100, tint, blendMode: 'ADD', emitting: false }).setDepth(950).explode(n);
+    const p = this.add.particles(x, y, 'dot', { speed: { min: 20, max: 90 }, scale: { start: 1.2, end: 0 }, lifespan: 1100, tint, blendMode: 'ADD', emitting: false }).setDepth(950); p.explode(n); this.time.delayedCall(1300, () => p.destroy());
   }
+  // Lean in while the player holds on, spring back when they stop.
+  lean(v) { if (!CALM && this.cameras.main) this.cameras.main.zoom = 4 + 0.45 * v; }
+  unlean() { if (this.cameras.main) this.tweens.add({ targets: this.cameras.main, zoom: 4, duration: 420, ease: 'Back.out' }); }
+  // Everything freezes for a blink, so the big moment lands.
+  freeze(ms = 80) { sfx.hit(); if (CALM) return; this.scene.pause(); this.ui.time.delayedCall(ms, () => this.ui.scene.resume('Dream')); }
 
   // --- Tomorrow Me ---
   askTomorrow(event, task) {
@@ -219,7 +260,7 @@ export default class Dream extends Phaser.Scene {
     while (!this.ui.free || this.meeting) await this.wait(150);
     this.meeting = true;
     const { x, y } = this.player;
-    const [dx, dy] = [[26, 0], [-26, 0], [22, 12], [-22, 12], [22, -12], [-22, -12]].find(([a, b]) => !this.world.blocked(x + a, y + b)) || [20, 0];
+    const [dx, dy] = [[26, 0], [-26, 0], [22, 12], [-22, 12], [22, -12], [-22, -12]].find(([a, b]) => !this.solid(x + a, y + b)) || [20, 0];
     const stage = rules.tomorrowStage(this.weight); const tx = x + dx; const ty = y + dy;
     const him = this.add.sprite(tx + Math.sign(dx) * 14, ty, `hero-${stage}`).setOrigin(0.5, 0.94).setDepth(ty).setTint(0xb8dcff).setAlpha(0).setFlipX(dx > 0).play(`hero-${stage}-side`);
     const light = this.add.image(tx, ty - 14, 'glow').setTint(0x80b8ff).setScale(0.7).setAlpha(0).setBlendMode('ADD').setDepth(902);
@@ -234,17 +275,17 @@ export default class Dream extends Phaser.Scene {
 
   async face(view) {
     const { task, box } = view;
-    const options = [{ id: 'start', label: 'Start', note: task.dodges ? 'Harder to begin than last time.' : 'I do it now. Beginning is the hard part.' }];
-    if (rules.canPostpone(task)) options.push({ id: 'tomorrow', label: 'Tomorrow', note: 'I feel better now, and carry it later.' });
-    options.push({ id: 'letgo', label: 'Let go', note: this.guides ? `Gone for good. Costs 1 of my ${this.guides} maze ${this.guides === 1 ? 'guide' : 'guides'}.` : 'Gone for good. A hard goodbye.' });
-    const pick = await this.ui.choose({ title: task.title, body: task.body, who: 'me', options });
+    const options = [{ id: 'start', label: 'What if I start now?', note: task.ifStart, cost: task.dodges ? 'Harder than last time' : 'Start' }];
+    if (rules.canPostpone(task)) options.push({ id: 'tomorrow', label: 'What if I leave it for tomorrow?', note: task.ifWait, cost: 'Postpone: light now, heavy later' });
+    options.push({ id: 'letgo', label: 'What if I let it go?', note: task.ifLetGo, cost: this.guides ? `Let go: costs 1 of my ${this.guides} maze ${this.guides === 1 ? 'guide' : 'guides'}` : 'Let go: a hard goodbye' });
+    const pick = await this.ui.choose({ title: task.title, body: task.body, who: 'me', tall: true, options });
     if (pick === 'start') return this.start(view);
     if (pick === 'tomorrow') return this.tomorrow(view);
     return this.release(view);
   }
   async release(view) {
     const { task, box } = view; const first = !rules.letGoCount(this.tasks);
-    const ok = await this.ui.hold({ ms: rules.goodbyeMs(this.tasks), title: `Goodbye, ${task.title}`, label: 'Me, letting go', doubts: rules.goodbyeDoubts(GOODBYE_DOUBTS, this.tasks), onProgress: (v) => box.setAlpha(1 - 0.6 * v) });
+    const ok = await this.ui.hold({ ms: rules.goodbyeMs(this.tasks), title: `Goodbye, ${task.title}`, label: 'Me, letting go', doubts: rules.goodbyeDoubts(GOODBYE_DOUBTS, this.tasks), onProgress: (v) => { box.setAlpha(1 - 0.6 * v); this.lean(v); } }); this.unlean();
     if (!ok) { box.setAlpha(1); return; }
     rules.letGo(task); const line = this.react('letgo', task); sfx.letGo(); this.burst(box.x, box.y - 14, [0xc4b0ff, 0xffffff], 26);
     this.tweens.add({ targets: box, y: box.y - 60, alpha: 0, duration: 1600, onComplete: () => box.setVisible(false) });
@@ -253,16 +294,16 @@ export default class Dream extends Phaser.Scene {
   moveOn() { this.tellGoal(); this.checkGate(); }
   async start(view) {
     const { task, box } = view; const from = box.scaleX;
-    const ok = await this.ui.hold({ ms: rules.holdMs(task), title: task.title, doubts: rules.doubtsFor(task), onProgress: (v) => box.setScale(from * (1 - 0.65 * v)) });
+    const ok = await this.ui.hold({ ms: rules.holdMs(task), title: task.title, doubts: rules.doubtsFor(task), onProgress: (v) => { box.setScale(from * (1 - 0.65 * v)); this.lean(v); } }); this.unlean();
     if (!ok) { this.tweens.add({ targets: box, scale: from, duration: 250 }); return; }
     rules.finish(task); const line = this.react('start', task); sfx.young(); box.setVisible(false);
     this.burst(box.x, box.y - 10, [0xffd890, 0xffffff, 0xa0f4f0], 60); this.burst(this.player.x, this.player.y - 14, [0xffd890, 0xffffff]);
-    this.cameras.main.flash(350, 255, 240, 200);
+    this.cameras.main.flash(350, 255, 240, 200); this.player.squash(0.8, 1.3); this.freeze();
     await this.changeAge(0xffd890); await this.ui.say([task.done]); await line?.(); this.moveOn();
   }
   async tomorrow(view) {
     const { task, box } = view;
-    rules.postpone(task); const line = this.react('tomorrow', task); this.relief = rules.RELIEF_MS; sfx.relief(); this.tellGoal();
+    rules.postpone(task); const line = this.react('tomorrow', task); this.relief = rules.RELIEF_MS; sfx.relief(); this.player.squash(0.82, 1.25); this.tellGoal();
     this.burst(box.x, box.y - 12, [0xffe070, 0xff90c0], 30);
     this.tweens.add({ targets: box, scale: 0, duration: 300, onComplete: () => box.setVisible(false) });
     // The good feeling comes first. The weight arrives when it ends.
@@ -273,7 +314,7 @@ export default class Dream extends Phaser.Scene {
       box.setPosition(x, y).setDepth(y).setVisible(true);
       this.tweens.add({ targets: box, scale: rules.shadowScale(task), duration: 600, ease: 'Back.out' });
     }
-    sfx.weight(); this.cameras.main.shake(260, 0.004);
+    sfx.weight(); this.player.squash(1.35, 0.7); if (!CALM) this.cameras.main.shake(220, 0.005);
     await this.changeAge(0x8060c0);
     if (this.ui.free) {
       if (!this.world.respawns) await this.ui.say(LINES.tangleGone);

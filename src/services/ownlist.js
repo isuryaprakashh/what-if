@@ -1,4 +1,6 @@
 // Before the game: write your thoughts, get a to-do list, change it, then play it.
+import { touch } from '../systems/touch.js';
+import { plain } from '../systems/plain.js';
 import { makePlan } from './ai.js';
 import { CARE } from '../content/story.js';
 
@@ -19,10 +21,10 @@ export function askOwnList() {
         <p>Write anything: what you want to achieve, what you keep putting off. It can be messy.</p>
         <textarea maxlength="800" rows="6" aria-label="Your thoughts" placeholder="I want to get an internship but my resume is old, the assignment is due, and I still have not called home..."></textarea>
         <p class="note" role="status"></p>
-        <p class="small">An AI service reads this, so leave out private details.</p>
+        <p class="small">AI turns this into your to-do list, then builds your dream world from it. Leave out private details.</p>
         <div><button type="button" class="back">Back</button><button type="submit">Make my list</button></div></form>`;
       const area = wrap.querySelector('textarea'); const note = wrap.querySelector('.note'); const button = wrap.querySelector('[type=submit]');
-      area.value = text; note.textContent = message; area.focus();
+      area.value = text; note.textContent = message; if (!touch.on) area.focus(); // on a phone this would open the keyboard over the text
       wrap.querySelector('.back').onclick = () => close(null);
       wrap.querySelector('form').onsubmit = async (e) => {
         e.preventDefault(); text = area.value.trim();
@@ -39,7 +41,7 @@ export function askOwnList() {
     function list(tasks) {
       wrap.innerHTML = `<form autocomplete="off" aria-labelledby="own-h">
         <h2 id="own-h">Your to-do list</h2>
-        <p>Change anything you like. Clear a line to remove it. These will be waiting in your dream.</p>
+        <p>Change anything you like. Clear a line to remove it. AI builds your dream world from this list.</p>
         <ol></ol>
         <p class="note" role="status"></p>
         <div><button type="button" class="back">Back</button><button type="submit">Fall asleep</button></div></form>`;
@@ -55,10 +57,10 @@ export function askOwnList() {
       wrap.querySelector('.back').onclick = () => write();
       wrap.querySelector('form').onsubmit = (e) => {
         e.preventDefault();
-        const items = [...ol.querySelectorAll('input')].map((el, i) => ({ title: el.value.trim(), step: el.value.trim() === tasks[i]?.title ? tasks[i].step : '' })).filter((t) => t.title);
-        if (items.length) close(items); else wrap.querySelector('.note').textContent = 'Keep at least one task.';
+        const items = [...ol.querySelectorAll('input')].map((el, i) => ({ title: plain(el.value, 60), step: el.value.trim() === tasks[i]?.title ? tasks[i].step : '' })).filter((t) => t.title);
+        if (items.length) close(items); else wrap.querySelector('.note').textContent = 'Keep at least one task, written in words.';
       };
-      wrap.querySelector('[type=submit]').focus();
+      if (!touch.on) wrap.querySelector('[type=submit]').focus();
     }
     write();
   });

@@ -1,4 +1,4 @@
-import { makeCanvas, painter, outline, mix } from './px.js';
+import { makeCanvas, painter, outline, mix, enlarge, addSmooth } from './px.js';
 import { HIM } from './looks.js';
 
 export const FRAME = { w: 26, h: 34 };
@@ -119,16 +119,15 @@ export function drawFrame(p, dir, frame, stage, pal) {
 export function buildHero(scene, name = 'hero', look = HIM) {
   for (let s = 0; s < STAGES; s++) {
     const key = `${name}-${s}`; const known = scene.textures.exists(key);
-    const canvas = known ? scene.textures.get(key).getSourceImage() : makeCanvas(FRAME.w * 4, FRAME.h * 3)[0];
-    const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const canvas = makeCanvas(FRAME.w * 4, FRAME.h * 3)[0];
+    const ctx = canvas.getContext('2d');
     DIRS.forEach((d, row) => {
       for (let f = 0; f < 4; f++) drawFrame(painter(ctx, f * FRAME.w, row * FRAME.h), d, f, s, look);
     });
     outline(ctx, '#1c1230');
-    if (known) { scene.textures.get(key).refresh(); continue; }
-    const tex = scene.textures.addCanvas(key, canvas);
-    DIRS.forEach((d, row) => {
-      for (let f = 0; f < 4; f++) tex.add(`${d}${f}`, 0, f * FRAME.w, row * FRAME.h, FRAME.w, FRAME.h);
+    if (known) { const tex = scene.textures.get(key); enlarge(canvas, tex.getSourceImage()); tex.refresh(); continue; }
+    addSmooth(scene, key, canvas, DIRS.flatMap((d, row) => [0, 1, 2, 3].map((f) => [`${d}${f}`, f * FRAME.w, row * FRAME.h, FRAME.w, FRAME.h])).concat([['face', 3, 0, 20, 20]]));
+    DIRS.forEach((d) => {
       scene.anims.create({
         key: `${key}-${d}`, frameRate: 8 - s, repeat: -1,
         frames: [0, 1, 2, 3].map((f) => ({ key, frame: `${d}${f}` })),
